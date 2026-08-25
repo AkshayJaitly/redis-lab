@@ -23,6 +23,9 @@ import (
 	"github.com/AkshayJaitly/redis-lab/web"
 )
 
+// version is stamped at build time with -ldflags "-X main.version=...".
+var version = "dev"
+
 func main() {
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "redis-lab:", err)
@@ -101,14 +104,14 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              *listen,
-		Handler:           api.New(api.Config{Client: rdb, Mode: mode, Logger: log, Static: web.Files, Playground: docs.Files}),
+		Handler:           api.New(api.Config{Client: rdb, Mode: mode, Logger: log, Version: version, Static: web.Files, Playground: docs.Files}),
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
 
 	errCh := make(chan error, 1)
 	go func() {
-		log.Info("listening", "addr", *listen, "mode", string(mode), "ui", "http://localhost"+portOf(*listen))
+		log.Info("listening", "version", version, "addr", *listen, "mode", string(mode), "ui", "http://localhost"+portOf(*listen))
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 		}

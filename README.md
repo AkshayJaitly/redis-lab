@@ -39,6 +39,56 @@ Seed a real instance with one key of every type:
 go run ./cmd/server -redis 127.0.0.1:6379 -seed
 ```
 
+## With Docker
+
+Redis and the explorer together, no Go toolchain needed:
+
+```bash
+docker compose up --build
+```
+
+The explorer is on <http://localhost:8080>, the playground on
+<http://localhost:8080/playground/>. Write the demo dataset into the
+containerised Redis with:
+
+```bash
+docker compose run --rm seed
+```
+
+The image is a two-stage build: `go vet` and the full test suite run in the
+builder, and the result is a static binary on `distroless/static` — no shell,
+no package manager, running as `nonroot`. It comes out around **15 MB**, and
+because the UI and the playground are embedded in the binary the image contains
+exactly one file.
+
+> **Port note.** If Redis is already running on your host (Homebrew, another
+> stack), it owns `6379` and Compose's publish of that port is silently
+> shadowed. This never affects the app — the explorer reaches Redis over the
+> Compose network — but if you want `redis-cli` on your host to reach the
+> *container*, copy `.env.example` to `.env` and set `REDIS_PORT=6380`.
+
+### Without Docker Desktop
+
+Docker Desktop needs an administrator password. [Colima](https://github.com/abiosoft/colima)
+is a drop-in daemon that does not:
+
+```bash
+brew install colima docker docker-compose
+mkdir -p ~/.docker/cli-plugins && ln -sfn /opt/homebrew/opt/docker-compose/bin/docker-compose ~/.docker/cli-plugins/docker-compose
+colima start --cpu 2 --memory 4
+```
+
+The `docker` and `docker compose` commands then work as normal.
+
+## Running a local Redis
+
+```bash
+brew install redis
+brew services start redis        # or: redis-server --save '' --appendonly no
+go run ./cmd/server -redis 127.0.0.1:6379 -seed
+go run ./cmd/server -redis 127.0.0.1:6379
+```
+
 ## Configuration
 
 Every flag has an environment-variable equivalent, so the binary drops into a
@@ -78,7 +128,7 @@ The UI is a client of this API; so can anything else be.
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /api/health` | reachability and round-trip latency |
+| `GET /api/health` | build version, reachability, round-trip latency |
 | `GET /api/keys?cursor=&match=&type=&count=` | one `SCAN` step, decorated with type, TTL, size |
 | `GET /api/key?key=&limit=` | a single key's value, rendered per type |
 | `DELETE /api/key?key=` | delete a key, subject to the active mode |
@@ -130,6 +180,11 @@ make test      # go test ./...
 make lint      # gofmt check and go vet
 make run       # run in demo mode
 make build     # build ./bin/redis-lab
+
+make docker-up     # compose up -d, Redis + explorer
+make docker-seed   # write the demo dataset into the container
+make docker-logs   # follow the explorer's logs
+make docker-down   # stop the stack
 ```
 
 ## The playground

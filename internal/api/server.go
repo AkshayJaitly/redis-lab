@@ -19,6 +19,7 @@ import (
 type Server struct {
 	rdb        *redisx.Client
 	mode       redisx.Mode
+	version    string
 	log        *slog.Logger
 	static     fs.FS
 	playground fs.FS
@@ -30,6 +31,8 @@ type Config struct {
 	Client *redisx.Client
 	Mode   redisx.Mode
 	Logger *slog.Logger
+	// Version is reported by /api/health.
+	Version string
 	// Static is the file system served at "/". Nil disables the UI.
 	Static fs.FS
 	// Playground is the static site served at "/playground/". Nil disables it.
@@ -41,6 +44,7 @@ func New(cfg Config) *Server {
 	s := &Server{
 		rdb:        cfg.Client,
 		mode:       cfg.Mode,
+		version:    cfg.Version,
 		log:        cfg.Logger,
 		static:     cfg.Static,
 		playground: cfg.Playground,
@@ -106,6 +110,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":         true,
+		"version":    s.version,
 		"addr":       s.rdb.Addr(),
 		"db":         s.rdb.DB(),
 		"mode":       string(s.mode),

@@ -1,0 +1,53 @@
+# Brings up Redis and the explorer together:
+#
+#   docker compose up --build        # explorer on http://localhost:8080
+#   docker compose run --rm seed     # write the demo dataset
+#   docker compose down -v           # stop, and drop the Redis volume
+
+services:
+  redis:
+    image: redis:8-alpine
+    # Persist to disk so the keyspace survives `docker compose restart`.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      # A Redis already running on the host (brew, another stack) owns 6379 and
+      # this publish is silently shadowed. Set REDIS_PORT to move it.
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+      start_period: 2s
+
+  explorer:
+    build:
+      context: .
+      args:
+        VERSION: compose
+    ports:
+      - "${EXPLORER_PORT:-8080}:8080"
+    environment:
+      REDIS_ADDR: redis:6379
+      # Flip to "readonly" to point a console at something you care about.
+      MODE: readwrite
+      LISTEN: ":8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # One-shot: writes one key of every type, then exits.
+  seed:
+    build:
+      context: .
+    command: ["-redis", "redis:6379", "-seed"]
+    depends_on:
+      redis:
+        condition: service_healthy
+    profiles: ["tools"]
+
+volumes:
+  redis-data:

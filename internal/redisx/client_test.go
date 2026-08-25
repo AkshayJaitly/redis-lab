@@ -204,6 +204,31 @@ func TestTTLIsReported(t *testing.T) {
 	}
 }
 
+// Redis stores a HyperLogLog inside a string, so TYPE must not report "set"
+// even though the fake tracks registers as a set internally.
+func TestHyperLogLogReportsAsString(t *testing.T) {
+	c, x := newClient(t), ctx(t)
+	if _, err := c.Do(x, "PFADD", "visitors", "u1", "u2", "u3"); err != nil {
+		t.Fatal(err)
+	}
+
+	kv, err := c.Get(x, "visitors", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if kv.Type != "string" {
+		t.Errorf("TYPE = %q, want string", kv.Type)
+	}
+
+	count, err := c.Do(x, "PFCOUNT", "visitors")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count.Int != 3 {
+		t.Errorf("PFCOUNT = %d, want 3", count.Int)
+	}
+}
+
 func TestInfoParsesSections(t *testing.T) {
 	info, err := newClient(t).Info(ctx(t), "")
 	if err != nil {

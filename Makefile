@@ -25,3 +25,23 @@ fmt:
 
 clean:
 	rm -rf bin
+
+# ── docker ────────────────────────────────────────────────────────────
+.PHONY: docker-build docker-up docker-down docker-seed docker-logs
+
+docker-build:
+	docker compose build
+
+docker-up:
+	docker compose up -d
+	@echo "explorer:   http://localhost:$${EXPLORER_PORT:-8080}"
+	@echo "playground: http://localhost:$${EXPLORER_PORT:-8080}/playground/"
+
+docker-seed:
+	docker compose run --rm seed
+
+docker-logs:
+	docker compose logs -f explorer
+
+docker-down:
+	docker compose down

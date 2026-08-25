@@ -17,6 +17,10 @@ type entry struct {
 	set    map[string]struct{}
 	zset   map[string]float64
 	stream []streamEntry
+	// hll backs PFADD/PFCOUNT. Real Redis stores a HyperLogLog inside a
+	// string, so the entry's declared type stays "string" and only this
+	// hidden register set knows about the cardinality.
+	hll    map[string]struct{}
 	expiry time.Time // zero means no expiry
 }
 
@@ -667,21 +671,31 @@ func (d *db) exec(name string, args []string) string {
 
 	// --- probabilistic ---
 	case "PFADD":
-		e := d.upsert(args[0], "set")
+		e := d.upsert(args[0], "string")
 		if e == nil {
 			return errorf(wrongType)
 		}
-		for _, m := range args[1:] {
-			e.set[m] = struct{}{}
+		if e.hll == nil {
+			e.hll = map[string]struct{}{}
 		}
-		return integer(1)
+		var added int64
+		for _, m := range args[1:] {
+			if _, ok := e.hll[m]; !ok {
+				e.hll[m] = struct{}{}
+				added = 1
+			}
+		}
+		// The string body is opaque to clients but must not be empty, so
+		// STRLEN and OBJECT ENCODING report something plausible.
+		e.str = "HYLL" + strconv.Itoa(len(e.hll))
+		return integer(added)
 
 	case "PFCOUNT":
 		e := d.get(args[0])
 		if e == nil {
 			return integer(0)
 		}
-		return integer(int64(len(e.set)))
+		return integer(int64(len(e.hll)))
 	}
 
 	return errorf("ERR unknown command '%s'", name)
