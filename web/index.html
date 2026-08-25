@@ -28,6 +28,7 @@
   <nav class="tabs" role="tablist">
     <button class="tab active" data-view="browser" role="tab">Keys</button>
     <button class="tab" data-view="console" role="tab">Console</button>
+    <button class="tab" data-view="cache" role="tab">Cache</button>
     <button class="tab" data-view="dashboard" role="tab">Dashboard</button>
   </nav>
 </header>
@@ -83,6 +84,54 @@
       <h3>Quick commands</h3>
       <ul id="cheat-list"></ul>
     </aside>
+  </section>
+
+  <!-- ── cache-aside demo ────────────────────────────────────────── -->
+  <section class="view" id="view-cache">
+    <div class="cache-page">
+
+      <header class="cache-intro">
+        <div>
+          <h2>Cache-aside, against a slow origin</h2>
+          <p>
+            Each record below lives in a simulated database that takes a few
+            hundred milliseconds to answer. Reading one goes through Redis
+            first: a miss pays the origin and writes the result back with a
+            TTL, a hit never touches the origin at all.
+          </p>
+        </div>
+        <div class="cache-controls">
+          <label>
+            TTL
+            <select id="cache-ttl">
+              <option value="15">15s</option>
+              <option value="30" selected>30s</option>
+              <option value="60">60s</option>
+              <option value="300">5m</option>
+            </select>
+          </label>
+          <button class="mini" id="cache-warm">Warm all</button>
+          <button class="mini danger" id="cache-flush">Invalidate all</button>
+        </div>
+      </header>
+
+      <div class="cache-stats" id="cache-stats"></div>
+
+      <div class="cache-body">
+        <div class="cache-records">
+          <h3>Records <small>click to read through the cache</small></h3>
+          <div id="cache-list"></div>
+        </div>
+
+        <div class="cache-log-wrap">
+          <h3>Requests <button class="mini" id="cache-reset">Reset counters</button></h3>
+          <div class="cache-log" id="cache-log">
+            <p class="sub">No reads yet. Click a record to fetch it.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
   </section>
 
   <!-- ── dashboard ───────────────────────────────────────────────── -->

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/AkshayJaitly/redis-lab/internal/cachedemo"
 	"github.com/AkshayJaitly/redis-lab/internal/redisx"
 )
 
@@ -21,6 +22,7 @@ type Server struct {
 	mode       redisx.Mode
 	version    string
 	log        *slog.Logger
+	cache      *cachedemo.Cache
 	static     fs.FS
 	playground fs.FS
 	mux        *http.ServeMux
@@ -33,6 +35,8 @@ type Config struct {
 	Logger *slog.Logger
 	// Version is reported by /api/health.
 	Version string
+	// Cache backs the cache-aside demo. Nil disables those routes.
+	Cache *cachedemo.Cache
 	// Static is the file system served at "/". Nil disables the UI.
 	Static fs.FS
 	// Playground is the static site served at "/playground/". Nil disables it.
@@ -45,6 +49,7 @@ func New(cfg Config) *Server {
 		rdb:        cfg.Client,
 		mode:       cfg.Mode,
 		version:    cfg.Version,
+		cache:      cfg.Cache,
 		log:        cfg.Logger,
 		static:     cfg.Static,
 		playground: cfg.Playground,
@@ -62,6 +67,14 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("DELETE /api/key", s.handleDeleteKey)
 	s.mux.HandleFunc("POST /api/exec", s.handleExec)
 	s.mux.HandleFunc("GET /api/stats", s.handleStats)
+
+	if s.cache != nil {
+		s.mux.HandleFunc("GET /api/cache/entries", s.handleCacheEntries)
+		s.mux.HandleFunc("POST /api/cache/fetch", s.handleCacheFetch)
+		s.mux.HandleFunc("DELETE /api/cache/entry", s.handleCacheInvalidate)
+		s.mux.HandleFunc("POST /api/cache/flush", s.handleCacheFlush)
+		s.mux.HandleFunc("POST /api/cache/reset", s.handleCacheReset)
+	}
 
 	if s.playground != nil {
 		s.mux.Handle("/playground/", http.StripPrefix("/playground/", http.FileServer(http.FS(s.playground))))
@@ -256,6 +269,92 @@ func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
 		"connected_slaves":     num("connected_slaves"),
 		"rejected_connections": num("rejected_connections"),
 	})
+}
+
+// --- cache-aside demo -------------------------------------------------------
+
+// writeAllowed reports whether the demo may write to Redis under the active
+// mode. Cache-aside is a read that repopulates, so it needs write permission.
+func (s *Server) writeAllowed() error {
+	return redisx.Check(s.mode, []string{"SET", s.cache.Prefix() + "x", "v"})
+}
+
+func (s *Server) handleCacheEntries(w http.ResponseWriter, r *http.Request) {
+	entries, err := s.cache.Entries(r.Context())
+	if err != nil {
+		writeError(w, http.StatusBadGateway, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"entries":  entries,
+		"stats":    s.cache.Stats(),
+		"prefix":   s.cache.Prefix(),
+		"writable": s.writeAllowed() == nil,
+	})
+}
+
+type cacheFetchRequest struct {
+	ID  string `json:"id"`
+	TTL int    `json:"ttl"`
+}
+
+func (s *Server) handleCacheFetch(w http.ResponseWriter, r *http.Request) {
+	var req cacheFetchRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	if req.ID == "" {
+		writeError(w, http.StatusBadRequest, errors.New("missing id"))
+		return
+	}
+	if err := s.writeAllowed(); err != nil {
+		writeError(w, http.StatusForbidden, err)
+		return
+	}
+
+	result, err := s.cache.Fetch(r.Context(), req.ID, req.TTL)
+	if err != nil {
+		writeError(w, http.StatusBadGateway, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"result": result, "stats": s.cache.Stats()})
+}
+
+func (s *Server) handleCacheInvalidate(w http.ResponseWriter, r *http.Request) {
+	id := r.URL.Query().Get("id")
+	if id == "" {
+		writeError(w, http.StatusBadRequest, errors.New("missing id parameter"))
+		return
+	}
+	if err := s.writeAllowed(); err != nil {
+		writeError(w, http.StatusForbidden, err)
+		return
+	}
+	removed, err := s.cache.Invalidate(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusBadGateway, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"removed": removed})
+}
+
+func (s *Server) handleCacheFlush(w http.ResponseWriter, r *http.Request) {
+	if err := s.writeAllowed(); err != nil {
+		writeError(w, http.StatusForbidden, err)
+		return
+	}
+	removed, err := s.cache.InvalidateAll(r.Context())
+	if err != nil {
+		writeError(w, http.StatusBadGateway, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"removed": removed})
+}
+
+func (s *Server) handleCacheReset(w http.ResponseWriter, _ *http.Request) {
+	s.cache.Reset()
+	writeJSON(w, http.StatusOK, map[string]any{"stats": s.cache.Stats()})
 }
 
 // --- helpers ----------------------------------------------------------------

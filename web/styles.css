@@ -446,6 +446,9 @@ kbd {
   font-size: 20px;
   margin-top: 4px;
   letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* Unscoped: the dashboard's keyspace panel uses this for its empty state too,
    and scoping it to .stat left that line rendering with no styling at all. */
@@ -527,3 +530,166 @@ kbd {
 ::-webkit-scrollbar-thumb:hover { background: #33404f; }
 
 .nowrap { white-space: nowrap; }
+
+/* ── cache-aside demo ────────────────────────────────────────────── */
+
+#view-cache { overflow-y: auto; }
+
+.cache-page {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 18px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cache-intro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.cache-intro h2 { margin: 0 0 5px; font-size: 16px; font-weight: 500; }
+.cache-intro p {
+  margin: 0;
+  max-width: 72ch;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.cache-controls { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.cache-controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--text-mute);
+}
+.cache-controls select { font-size: 12px; padding: 4px 7px; }
+
+.cache-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 10px;
+}
+
+.cache-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.cache-records h3, .cache-log-wrap h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--text-mute);
+  font-weight: 500;
+}
+.cache-records h3 small {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 11px;
+  color: var(--text-mute);
+  opacity: .75;
+}
+
+#cache-list { display: flex; flex-direction: column; gap: 7px; }
+
+.crec {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 12px;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+}
+.crec:hover { border-color: var(--accent); }
+/* A cached record is the whole point, so it gets the accent edge. */
+.crec.cached { border-left-color: var(--ok); }
+.crec.cold   { border-left-color: var(--border); }
+
+.crec .cname { font-size: 13px; }
+.crec .cmeta { font-family: var(--mono); font-size: 11px; color: var(--text-mute); }
+.crec .cstate {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+.crec .cstate.hit  { color: var(--ok); }
+.crec .cstate.cold { color: var(--text-mute); }
+
+.cache-log {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-lo);
+  border-radius: 8px;
+  padding: 10px 12px;
+  max-height: 52vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cevent {
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  align-items: baseline;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border-lo);
+}
+.cevent:last-child { border-bottom: none; padding-bottom: 0; }
+.cevent .tag {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  text-align: center;
+  padding: 2px 0;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+}
+.cevent .tag.hit  { color: var(--ok); }
+.cevent .tag.miss { color: var(--warn); }
+.cevent .ckey { color: var(--text-dim); word-break: break-all; }
+.cevent .ctime { color: var(--text); white-space: nowrap; }
+.cevent .ctime small { color: var(--text-mute); }
+
+.cache-note {
+  font-size: 12px;
+  color: var(--warn);
+  background: #d2992215;
+  border: 1px solid #d2992233;
+  border-radius: 7px;
+  padding: 8px 11px;
+}
+
+@media (max-width: 900px) {
+  .cache-body { grid-template-columns: 1fr; }
+}

@@ -134,12 +134,34 @@ The UI is a client of this API; so can anything else be.
 | `DELETE /api/key?key=` | delete a key, subject to the active mode |
 | `POST /api/exec` | run one command: `{"command": "GET foo"}` |
 | `GET /api/stats` | the `INFO` fields the dashboard charts |
+| `GET /api/cache/entries` | which demo records are cached, with TTLs and counters |
+| `POST /api/cache/fetch` | read one record through the cache: `{"id":"1","ttl":30}` |
+| `DELETE /api/cache/entry?id=` | invalidate one record |
+| `POST /api/cache/flush` | invalidate every record the demo owns |
 | `GET /api/info?section=` | full parsed `INFO` |
 
 `POST /api/exec` returns a Redis error reply as a `200` with `is_error: true` —
 a `WRONGTYPE` is a result worth displaying, not a transport failure. Only a
 refused command (`403`), an unparseable one (`400`) or a dead connection
 (`502`) is an HTTP error.
+
+## The cache page
+
+The explorer's **Cache** tab demonstrates cache-aside against an origin that
+deliberately takes ~320ms to answer — a realistic uncached database read.
+
+Clicking a record reads it through Redis. A miss pays the origin and writes the
+result back with a TTL; a hit never touches the origin at all. The request log
+shows both paths with their real timings, and the counters track hit rate,
+average latency on each path, and how many origin queries the cache absorbed.
+
+In practice the gap is stark: a miss costs a few hundred milliseconds, a hit
+costs a fraction of one, and the speedup lands in the hundreds or low thousands.
+
+`-origin-latency` (or `ORIGIN_LATENCY_MS`) tunes the simulated origin. The demo
+namespaces every key it writes under `cachedemo:product:`, so "invalidate all"
+touches exactly its own keys and nothing else — and in `readonly` mode the page
+says so instead of failing, since cache-aside needs to write.
 
 ## Layout
 
@@ -148,6 +170,7 @@ cmd/server/        entrypoint, flags, demo seeding
 internal/resp/     RESP2 + RESP3 codec
 internal/redisx/   connection pool, typed key reads, command policy
 internal/api/      JSON HTTP handlers
+internal/cachedemo/ cache-aside over a deliberately slow origin
 internal/fakeredis/ in-process Redis stand-in, for tests and -demo
 web/               the explorer SPA, embedded into the binary
 docs/              the browser playground, published by GitHub Pages

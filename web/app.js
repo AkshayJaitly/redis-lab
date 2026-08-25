@@ -454,6 +454,127 @@ function renderKeyspace(keyspace) {
       el('span', { class: 'num' }, fmtNum(n)))));
 }
 
+
+/* ── cache-aside demo ──────────────────────────────────────────── */
+
+const cache = { entries: [], events: [], writable: true };
+
+async function refreshCache() {
+  try {
+    const data = await api('/api/cache/entries');
+    cache.entries = data.entries;
+    cache.writable = data.writable;
+    renderCacheRecords();
+    renderCacheStats(data.stats);
+  } catch (err) {
+    toast(`Cache demo unavailable: ${err.message}`);
+  }
+}
+
+function ttlChoice() {
+  return Number($('#cache-ttl').value) || 30;
+}
+
+function renderCacheStats(stats) {
+  // Keep the value a single short token; the card's sub line carries the words.
+  const speedup = stats.speedup >= 2 ? `${Math.round(stats.speedup)}×` : '—';
+
+  const cards = [
+    ['hits', fmtNum(stats.hits), 'served from redis'],
+    ['misses', fmtNum(stats.misses), 'went to the origin'],
+    ['hit rate', stats.hits + stats.misses ? `${stats.hit_rate.toFixed(0)}%` : '—', 'of all reads'],
+    ['avg hit', stats.avg_hit_ms ? `${stats.avg_hit_ms.toFixed(2)} ms` : '—', 'redis round trip'],
+    ['avg miss', stats.avg_miss_ms ? `${stats.avg_miss_ms.toFixed(0)} ms` : '—', 'origin round trip'],
+    ['speedup', speedup, 'faster than the origin'],
+    ['origin load', fmtNum(stats.origin_queries), 'queries it actually saw'],
+    ['time saved', stats.saved_ms >= 1000
+      ? `${(stats.saved_ms / 1000).toFixed(1)} s`
+      : `${Math.round(stats.saved_ms)} ms`, 'by not asking the origin'],
+  ];
+
+  $('#cache-stats').replaceChildren(...cards.map(([label, value, sub]) =>
+    el('div', { class: 'stat' },
+      el('div', { class: 'label' }, label),
+      el('div', { class: 'value' }, value),
+      el('div', { class: 'sub' }, sub))));
+}
+
+function renderCacheRecords() {
+  const list = $('#cache-list');
+  list.replaceChildren();
+
+  if (!cache.writable) {
+    list.append(el('p', { class: 'cache-note' },
+      'The server is in readonly mode, so the demo cannot populate the cache. '
+      + 'Restart with -mode readwrite to try it.'));
+  }
+
+  for (const entry of cache.entries) {
+    const { record, cached, ttl } = entry;
+    list.append(el('button', {
+      class: `crec ${cached ? 'cached' : 'cold'}`,
+      onclick: () => fetchThroughCache(record.id),
+      title: `Read ${record.name} through the cache`,
+    },
+      el('span', {},
+        el('div', { class: 'cname' }, record.name),
+        el('div', { class: 'cmeta' },
+          `${record.category} · $${record.price.toFixed(2)} · ${record.stock} in stock`)),
+      el('span', { class: 'cmeta' }, cached ? `ttl ${fmtTTL(ttl)}` : ''),
+      el('span', { class: `cstate ${cached ? 'hit' : 'cold'}` }, cached ? 'cached' : 'cold'),
+    ));
+  }
+}
+
+async function fetchThroughCache(id) {
+  try {
+    const data = await api('/api/cache/fetch', {
+      method: 'POST',
+      body: JSON.stringify({ id, ttl: ttlChoice() }),
+    });
+    cache.events.unshift(data.result);
+    cache.events = cache.events.slice(0, 40);
+    renderCacheLog();
+    renderCacheStats(data.stats);
+    refreshCache();
+  } catch (err) {
+    toast(`Fetch failed: ${err.message}`);
+  }
+}
+
+function renderCacheLog() {
+  const log = $('#cache-log');
+  if (cache.events.length === 0) {
+    log.replaceChildren(el('p', { class: 'sub' }, 'No reads yet. Click a record to fetch it.'));
+    return;
+  }
+
+  log.replaceChildren(...cache.events.map((e) =>
+    el('div', { class: 'cevent' },
+      el('span', { class: `tag ${e.hit ? 'hit' : 'miss'}` }, e.hit ? 'hit' : 'miss'),
+      el('span', { class: 'ckey' }, e.key),
+      el('span', { class: 'ctime' },
+        `${e.total_ms.toFixed(2)} ms`,
+        e.hit ? null : el('small', {}, ` (origin ${e.origin_ms.toFixed(0)} ms)`)))));
+}
+
+async function warmCache() {
+  // Sequential, not parallel: the point is to watch each miss pay the origin.
+  for (const entry of cache.entries) {
+    if (!entry.cached) await fetchThroughCache(entry.record.id);
+  }
+  await refreshCache();
+}
+
+async function flushCache() {
+  try {
+    await api('/api/cache/flush', { method: 'POST' });
+    await refreshCache();
+  } catch (err) {
+    toast(`Invalidate failed: ${err.message}`);
+  }
+}
+
 /* ── wiring ────────────────────────────────────────────────────── */
 
 function showView(name) {
@@ -464,6 +585,10 @@ function showView(name) {
   if (name === 'dashboard') {
     refreshStats();
     state.pollTimer = setInterval(refreshStats, 2000);
+  } else if (name === 'cache') {
+    refreshCache();
+    // TTLs tick down, so the cached/cold badges need refreshing.
+    state.pollTimer = setInterval(refreshCache, 2000);
   } else if (name === 'console') {
     $('#console-input').focus();
   }
@@ -530,6 +655,15 @@ function init() {
   });
 
   trackScrollFade('#keylist', '#detail');
+
+  $('#cache-warm').addEventListener('click', warmCache);
+  $('#cache-flush').addEventListener('click', flushCache);
+  $('#cache-reset').addEventListener('click', async () => {
+    await api('/api/cache/reset', { method: 'POST' });
+    cache.events = [];
+    renderCacheLog();
+    refreshCache();
+  });
 
   renderCheats();
   refreshHealth();

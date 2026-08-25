@@ -18,6 +18,7 @@ import (
 
 	"github.com/AkshayJaitly/redis-lab/docs"
 	"github.com/AkshayJaitly/redis-lab/internal/api"
+	"github.com/AkshayJaitly/redis-lab/internal/cachedemo"
 	"github.com/AkshayJaitly/redis-lab/internal/fakeredis"
 	"github.com/AkshayJaitly/redis-lab/internal/redisx"
 	"github.com/AkshayJaitly/redis-lab/web"
@@ -45,6 +46,7 @@ func run() error {
 		modeFlag = flag.String("mode", env("MODE", "readwrite"), "command policy: readonly, readwrite or unrestricted")
 		pool     = flag.Int("pool", envInt("POOL_SIZE", 8), "max pooled connections")
 		seed     = flag.Bool("seed", false, "write a demo dataset, then exit")
+		originMs = flag.Int("origin-latency", envInt("ORIGIN_LATENCY_MS", 320), "simulated origin latency for the cache demo, in ms")
 		demo     = flag.Bool("demo", false, "run against an in-process fake Redis, pre-seeded (no server needed)")
 	)
 	flag.Parse()
@@ -102,9 +104,13 @@ func run() error {
 	}
 	cancelProbe()
 
+	// The origin's latency is what makes the cache demo legible: a few hundred
+	// milliseconds is a realistic uncached database read.
+	demoCache := cachedemo.New(rdb, cachedemo.NewOrigin(time.Duration(*originMs)*time.Millisecond), "")
+
 	srv := &http.Server{
 		Addr:              *listen,
-		Handler:           api.New(api.Config{Client: rdb, Mode: mode, Logger: log, Version: version, Static: web.Files, Playground: docs.Files}),
+		Handler:           api.New(api.Config{Client: rdb, Mode: mode, Logger: log, Version: version, Cache: demoCache, Static: web.Files, Playground: docs.Files}),
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
