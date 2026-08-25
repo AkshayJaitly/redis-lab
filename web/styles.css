@@ -447,7 +447,16 @@ kbd {
   margin-top: 4px;
   letter-spacing: -0.02em;
 }
-.stat .sub { font-size: 11px; color: var(--text-mute); font-family: var(--mono); }
+/* Unscoped: the dashboard's keyspace panel uses this for its empty state too,
+   and scoping it to .stat left that line rendering with no styling at all. */
+.sub {
+  font-size: 11px;
+  color: var(--text-mute);
+  font-family: var(--mono);
+  margin: 0;
+}
+
+.panel > .sub { padding: 2px 0 4px; }
 
 .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 

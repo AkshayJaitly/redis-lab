@@ -183,7 +183,11 @@ a { color: var(--accent); }
   }
 
   .rail, .inspector { display: flex; flex-direction: column; }
-  #lesson-nav, #keyspace { min-height: 0; overflow-y: auto; }
+
+  /* flex-grow matters: without it these scroll boxes size to their content, so
+     an empty keyspace collapses to a stub and strands its note at the top of a
+     full-height column. */
+  #lesson-nav, #keyspace { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 
   /* The lesson is the reading pane, so it gets the larger share. */
   .lesson   { flex: 1.6 1 0; min-height: 0; overflow-y: auto; }
@@ -355,11 +359,23 @@ a { color: var(--accent); }
 #keyspace .empty {
   color: var(--text-mute);
   font-size: 12.5px;
+  line-height: 1.55;
   border: 1px dashed var(--border);
   border-radius: 8px;
-  padding: 16px 13px;
-  margin: 0;
+  padding: 18px 16px;
+  /* Vertically centred while it is the only child; cards stack from the top. */
+  margin: auto 0;
+  max-width: 32ch;
+  align-self: center;
   text-align: center;
+  flex: 0 0 auto;
+}
+
+#keyspace .empty b {
+  display: block;
+  color: var(--text-dim);
+  font-weight: 500;
+  margin-bottom: 3px;
 }
 
 .kv {

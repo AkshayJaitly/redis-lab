@@ -103,7 +103,8 @@ function renderKeyspace() {
   const container = $('#keyspace');
   if (!rows.length) {
     container.replaceChildren(el('p', { class: 'empty' },
-      'No keys yet. Run a command, or load the sample data.'));
+      el('b', {}, 'Keyspace is empty'),
+      'Run a command below, or load the sample data.'));
     return;
   }
 

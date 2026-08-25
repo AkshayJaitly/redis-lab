@@ -135,8 +135,14 @@ function renderKeys() {
   list.replaceChildren();
 
   if (state.keys.length === 0) {
+    // "no match" is only true when a filter is actually narrowing the scan;
+    // an empty keyspace also finishes its scan and must not blame the filter.
+    const filtering = $('#filter-match').value.trim() !== '' || $('#filter-type').value !== '';
     list.append(el('div', { class: 'empty' },
-      el('p', {}, state.done ? 'No keys match.' : 'Keyspace is empty.')));
+      el('h2', {}, filtering ? 'No matches' : 'Keyspace is empty'),
+      el('p', {}, filtering
+        ? 'No keys match this pattern or type.'
+        : 'This database holds no keys yet.')));
   }
 
   for (const k of state.keys) {
