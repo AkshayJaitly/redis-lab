@@ -180,6 +180,45 @@ function complete(input) {
 
 /* ── wiring ─────────────────────────────────────────────────────── */
 
+// The sticky columns size themselves against the masthead. Measure it rather
+// than hard-coding a height that drifts the moment the header wraps.
+function trackMastheadHeight() {
+  const masthead = document.querySelector('.masthead');
+  if (!masthead) return;
+
+  const apply = () => {
+    const h = Math.round(masthead.getBoundingClientRect().height);
+    document.documentElement.style.setProperty('--masthead-h', `${h}px`);
+  };
+
+  apply();
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(apply).observe(masthead);
+  } else {
+    window.addEventListener('resize', apply);
+  }
+}
+
+// Fade the bottom of a scroller only while there is more content below it.
+function trackScrollFade(...selectors) {
+  for (const selector of selectors) {
+    const box = document.querySelector(selector);
+    if (!box) continue;
+
+    const update = () => {
+      const more = box.scrollTop + box.clientHeight < box.scrollHeight - 2;
+      box.classList.toggle('fades-out', more);
+    };
+
+    box.addEventListener('scroll', update, { passive: true });
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(update).observe(box);
+      new MutationObserver(update).observe(box, { childList: true, subtree: true });
+    }
+    update();
+  }
+}
+
 function init() {
   renderNav();
   renderLesson();
@@ -228,6 +267,9 @@ function init() {
 
   // Keys with a TTL need the panel to keep ticking even when nothing is typed.
   setInterval(() => { db.sweep(); renderKeyspace(); }, 1000);
+
+  trackMastheadHeight();
+  trackScrollFade('#lesson', '#keyspace');
 
   $('#prompt-input').focus();
 }

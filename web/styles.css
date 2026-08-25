@@ -179,11 +179,20 @@ input:focus, select:focus {
 
 .keylist { flex: 1 1 auto; overflow-y: auto; }
 
+/* Fade the last row while more keys remain below, so the cut reads as
+   "there is more" rather than as a clipped panel. */
+.fades-out {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent 100%);
+}
+
 .keyrow {
   display: grid;
-  grid-template-columns: 52px 1fr auto;
+  /* A fixed final column keeps every TTL on the same right edge instead of
+     letting each row's value drift into the key name beside it. */
+  grid-template-columns: 52px minmax(0, 1fr) 64px;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   padding: 7px 10px;
   cursor: pointer;
   border-bottom: 1px solid var(--border-lo);
@@ -200,7 +209,13 @@ input:focus, select:focus {
   direction: rtl;      /* keep the distinguishing tail of long keys visible */
   text-align: left;
 }
-.keyrow .meta { font-size: 11px; color: var(--text-mute); font-family: var(--mono); }
+.keyrow .meta {
+  font-size: 11px;
+  color: var(--text-mute);
+  font-family: var(--mono);
+  text-align: right;
+  white-space: nowrap;
+}
 
 .type {
   font-family: var(--mono);
@@ -410,7 +425,7 @@ kbd {
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
   gap: 10px;
 }
 

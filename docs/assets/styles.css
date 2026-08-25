@@ -24,6 +24,11 @@
 
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+
+  /* Real masthead height, measured at runtime. Every sticky column derives
+     its height from this, so nothing is sized against a guessed constant. */
+  --masthead-h: 85px;
+  --gutter: 18px;
 }
 
 * { box-sizing: border-box; }
@@ -49,6 +54,9 @@ a { color: var(--accent); }
   border-bottom: 1px solid var(--border);
   background: linear-gradient(180deg, #151c26, var(--bg-raised));
   flex: 0 0 auto;
+  position: sticky;
+  top: 0;
+  z-index: 5;
 }
 
 .masthead-inner {
@@ -70,7 +78,8 @@ a { color: var(--accent); }
   flex: 0 0 34px;
   border-radius: 9px;
   background: linear-gradient(135deg, var(--accent), #a81f16);
-  box-shadow: 0 0 0 1px #ffffff1a inset, 0 6px 18px #ff5c4933;
+  /* Depth, not a halo: a wide coloured glow bleeds onto the margin. */
+  box-shadow: 0 0 0 1px #ffffff1a inset, 0 2px 6px #00000059;
 }
 
 .masthead-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -121,7 +130,7 @@ a { color: var(--accent); }
 
 /* ── lesson rail ─────────────────────────────────────────────────── */
 
-.rail { position: sticky; top: 18px; }
+.rail { position: sticky; top: var(--gutter); }
 
 #lesson-nav { display: flex; flex-direction: column; gap: 4px; }
 
@@ -157,13 +166,29 @@ a { color: var(--accent); }
 
 .terminal-column { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
-/* On a desktop viewport, keep the terminal on screen and let the lesson
-   scroll inside its own card rather than pushing the prompt below the fold. */
+/* On a desktop viewport every column shares one height derived from the
+   measured masthead, and each scrolls inside itself. Nothing is clipped by
+   the window edge, and the terminal never drops below the fold. */
 @media (min-width: 761px) and (min-height: 620px) {
-  .terminal-column { height: calc(100vh - 118px); }
-  .lesson { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-  .terminal { flex: 0 0 auto; }
-  .log { max-height: 30vh; min-height: 150px; }
+  .workspace {
+    align-items: stretch;
+    height: calc(100vh - var(--masthead-h));
+  }
+
+  .rail, .terminal-column, .inspector {
+    min-height: 0;
+    max-height: calc(100vh - var(--masthead-h) - (var(--gutter) * 2));
+    position: sticky;
+    top: calc(var(--masthead-h) + var(--gutter));
+  }
+
+  .rail, .inspector { display: flex; flex-direction: column; }
+  #lesson-nav, #keyspace { min-height: 0; overflow-y: auto; }
+
+  /* The lesson is the reading pane, so it gets the larger share. */
+  .lesson   { flex: 1.6 1 0; min-height: 0; overflow-y: auto; }
+  .terminal { flex: 1 1 0; min-height: 240px; }
+  .log      { flex: 1 1 auto; min-height: 0; max-height: none; }
 }
 
 .lesson {
@@ -311,7 +336,7 @@ a { color: var(--accent); }
 
 /* ── keyspace inspector ──────────────────────────────────────────── */
 
-.inspector { position: sticky; top: 18px; max-height: calc(100vh - 46px); display: flex; flex-direction: column; }
+.inspector { position: sticky; top: var(--gutter); display: flex; flex-direction: column; }
 
 .badge {
   display: inline-block;
@@ -325,7 +350,7 @@ a { color: var(--accent); }
   margin-left: 4px;
 }
 
-#keyspace { overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 2px; }
+#keyspace { overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding: 0 2px 8px 0; }
 
 #keyspace .empty {
   color: var(--text-mute);
@@ -384,6 +409,14 @@ a { color: var(--accent); }
 .type.set    { color: var(--type-set); }
 .type.zset   { color: var(--type-zset); }
 .type.stream { color: var(--type-stream); }
+
+/* A scroller whose content continues past the fold fades its last rows, so a
+   cut-off card reads as "there is more" rather than as a clipped layout. The
+   class is toggled in JS and removed at the end, so nothing fades needlessly. */
+.fades-out {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent 100%);
+}
 
 /* ── footer ──────────────────────────────────────────────────────── */
 

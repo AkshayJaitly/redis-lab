@@ -471,6 +471,26 @@ function debounce(fn, ms) {
   };
 }
 
+// Fade the bottom of a scroller only while there is more content below it.
+function trackScrollFade(...selectors) {
+  for (const selector of selectors) {
+    const box = $(selector);
+    if (!box) continue;
+
+    const update = () => {
+      const more = box.scrollTop + box.clientHeight < box.scrollHeight - 2;
+      box.classList.toggle('fades-out', more);
+    };
+
+    box.addEventListener('scroll', update, { passive: true });
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(update).observe(box);
+      new MutationObserver(update).observe(box, { childList: true, subtree: true });
+    }
+    update();
+  }
+}
+
 function init() {
   $$('.tab').forEach((tab) =>
     tab.addEventListener('click', () => showView(tab.dataset.view)));
@@ -502,6 +522,8 @@ function init() {
     state.historyAt = Math.max(0, Math.min(state.historyAt, state.history.length));
     e.target.value = state.history[state.historyAt] ?? '';
   });
+
+  trackScrollFade('#keylist', '#detail');
 
   renderCheats();
   refreshHealth();
