@@ -181,22 +181,32 @@ function complete(input) {
 
 /* ── wiring ─────────────────────────────────────────────────────── */
 
-// The sticky columns size themselves against the masthead. Measure it rather
-// than hard-coding a height that drifts the moment the header wraps.
-function trackMastheadHeight() {
-  const masthead = document.querySelector('.masthead');
-  if (!masthead) return;
+// The workspace height is 100vh minus the two fixed bands around it. Measure
+// both rather than hard-coding heights that drift the moment either wraps —
+// and if they are wrong the page keeps a strip of dead scroll.
+function trackChromeHeights() {
+  const bands = [
+    ['.masthead', '--masthead-h'],
+    ['.footer', '--footer-h'],
+  ];
 
-  const apply = () => {
-    const h = Math.round(masthead.getBoundingClientRect().height);
-    document.documentElement.style.setProperty('--masthead-h', `${h}px`);
-  };
+  for (const [selector, prop] of bands) {
+    const band = document.querySelector(selector);
+    if (!band) continue;
 
-  apply();
-  if (typeof ResizeObserver === 'function') {
-    new ResizeObserver(apply).observe(masthead);
-  } else {
-    window.addEventListener('resize', apply);
+    const apply = () => {
+      // Ceil, not round: rounding a fractional band height down leaves the
+      // workspace a sub-pixel too tall and the page keeps a 1px scroll.
+      const h = Math.ceil(band.getBoundingClientRect().height);
+      document.documentElement.style.setProperty(prop, `${h}px`);
+    };
+
+    apply();
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(apply).observe(band);
+    } else {
+      window.addEventListener('resize', apply);
+    }
   }
 }
 
@@ -269,7 +279,7 @@ function init() {
   // Keys with a TTL need the panel to keep ticking even when nothing is typed.
   setInterval(() => { db.sweep(); renderKeyspace(); }, 1000);
 
-  trackMastheadHeight();
+  trackChromeHeights();
   trackScrollFade('#lesson', '#keyspace');
 
   $('#prompt-input').focus();

@@ -28,6 +28,7 @@
   /* Real masthead height, measured at runtime. Every sticky column derives
      its height from this, so nothing is sized against a guessed constant. */
   --masthead-h: 85px;
+  --footer-h: 44px;
   --gutter: 18px;
 }
 
@@ -38,6 +39,7 @@ html { scroll-behavior: smooth; }
 body {
   margin: 0;
   min-height: 100vh;
+  overscroll-behavior-y: none;
   background: var(--bg);
   color: var(--text);
   font: 15px/1.6 var(--sans);
@@ -166,18 +168,21 @@ a { color: var(--accent); }
 
 .terminal-column { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
-/* On a desktop viewport every column shares one height derived from the
-   measured masthead, and each scrolls inside itself. Nothing is clipped by
-   the window edge, and the terminal never drops below the fold. */
-@media (min-width: 761px) and (min-height: 620px) {
+/* Only where the real three-column layout exists. Below 1180px the inspector
+   becomes a full-width row, so locking the workspace to the viewport would
+   crush three stacked rows into one screen and overlap the cards. There the
+   page is a scrolling document and must be left alone. */
+@media (min-width: 1181px) and (min-height: 620px) {
+  /* masthead + workspace + footer must total exactly 100vh, or the page keeps
+     a strip of dead scroll the sticky columns never move through. */
   .workspace {
     align-items: stretch;
-    height: calc(100vh - var(--masthead-h));
+    height: calc(100vh - var(--masthead-h) - var(--footer-h));
   }
 
   .rail, .terminal-column, .inspector {
     min-height: 0;
-    max-height: calc(100vh - var(--masthead-h) - (var(--gutter) * 2));
+    max-height: calc(100vh - var(--masthead-h) - var(--footer-h) - (var(--gutter) * 2));
     position: sticky;
     top: calc(var(--masthead-h) + var(--gutter));
   }
@@ -438,17 +443,18 @@ a { color: var(--accent); }
 
 .footer {
   border-top: 1px solid var(--border);
-  padding: 22px;
+  padding: 12px 22px;
   flex: 0 0 auto;
 }
 .footer p {
-  max-width: 78ch;
-  margin: 0 auto 8px;
-  font-size: 13px;
+  max-width: 120ch;
+  margin: 0 auto;
+  font-size: 12px;
+  line-height: 1.6;
   color: var(--text-dim);
   text-align: center;
 }
-.footer .muted { color: var(--text-mute); font-size: 12px; }
+.footer .muted { color: var(--text-mute); }
 
 /* ── responsive ──────────────────────────────────────────────────── */
 
