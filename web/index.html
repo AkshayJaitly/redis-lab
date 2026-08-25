@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>redis-lab · explorer</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🧰</text></svg>">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span>
+    <div>
+      <strong>redis-lab</strong>
+      <small>explorer</small>
+    </div>
+  </div>
+
+  <div class="conn" id="conn">
+    <span class="dot" id="conn-dot"></span>
+    <span id="conn-addr">connecting…</span>
+    <span class="pill" id="conn-mode"></span>
+    <span class="pill ghost" id="conn-latency"></span>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-view="browser" role="tab">Keys</button>
+    <button class="tab" data-view="console" role="tab">Console</button>
+    <button class="tab" data-view="dashboard" role="tab">Dashboard</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ── key browser ─────────────────────────────────────────────── -->
+  <section class="view active" id="view-browser">
+    <aside class="sidebar">
+      <div class="filters">
+        <input id="filter-match" type="search" placeholder="Pattern, e.g. user:*" autocomplete="off" spellcheck="false">
+        <select id="filter-type">
+          <option value="">all types</option>
+          <option value="string">string</option>
+          <option value="list">list</option>
+          <option value="hash">hash</option>
+          <option value="set">set</option>
+          <option value="zset">zset</option>
+          <option value="stream">stream</option>
+        </select>
+      </div>
+
+      <div class="keylist" id="keylist"></div>
+
+      <footer class="sidebar-foot">
+        <span id="key-count">—</span>
+        <button id="load-more" class="mini" hidden>Load more</button>
+      </footer>
+    </aside>
+
+    <div class="detail" id="detail">
+      <div class="empty">
+        <h2>Pick a key</h2>
+        <p>The browser walks the keyspace with <code>SCAN</code>, so it stays
+           safe on a large instance — no <code class="nowrap">KEYS *</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── console ─────────────────────────────────────────────────── -->
+  <section class="view" id="view-console">
+    <div class="console">
+      <div class="log" id="console-log">
+        <div class="line hint">Type a Redis command and press Enter. <kbd>↑</kbd>/<kbd>↓</kbd> walk history.</div>
+      </div>
+      <form class="prompt" id="console-form" autocomplete="off">
+        <span class="caret">&gt;</span>
+        <input id="console-input" spellcheck="false" autocomplete="off" placeholder="INFO memory">
+        <button type="submit" class="mini">Run</button>
+      </form>
+    </div>
+
+    <aside class="cheats">
+      <h3>Quick commands</h3>
+      <ul id="cheat-list"></ul>
+    </aside>
+  </section>
+
+  <!-- ── dashboard ───────────────────────────────────────────────── -->
+  <section class="view" id="view-dashboard">
+    <div class="stats" id="stats"></div>
+    <div class="panels">
+      <div class="panel">
+        <h3>Ops / sec</h3>
+        <svg class="spark" id="spark-ops" viewBox="0 0 600 140" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="panel">
+        <h3>Memory used</h3>
+        <svg class="spark" id="spark-mem" viewBox="0 0 600 140" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Keyspace</h3>
+      <div id="keyspace"></div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

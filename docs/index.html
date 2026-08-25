@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>redis-lab · Redis playground in your browser</title>
+<meta name="description" content="A working Redis command engine that runs entirely in your browser. Type real commands, watch the keyspace change, and follow guided lessons on strings, lists, hashes, sets, sorted sets and SCAN.">
+<meta property="og:title" content="redis-lab · Redis playground">
+<meta property="og:description" content="Real Redis commands, running entirely in your browser. No server, no install.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🧰</text></svg>">
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="title">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1>redis-lab</h1>
+        <p>A working Redis engine, running entirely in this tab.</p>
+      </div>
+    </div>
+
+    <div class="masthead-actions">
+      <a class="ghost-btn" href="https://github.com/AkshayJaitly/redis-lab" rel="noopener">Source on GitHub</a>
+      <button class="ghost-btn" id="btn-sample">Load sample data</button>
+      <button class="ghost-btn danger" id="btn-flush">Flush</button>
+    </div>
+  </div>
+</header>
+
+<main class="workspace">
+
+  <!-- ── lessons ──────────────────────────────────────────────── -->
+  <aside class="rail" id="rail">
+    <h2>Lessons</h2>
+    <nav id="lesson-nav"></nav>
+    <div class="rail-note">
+      <p>Everything here runs client-side. Nothing is sent anywhere, and
+         reloading the page starts you over.</p>
+    </div>
+  </aside>
+
+  <!-- ── terminal ─────────────────────────────────────────────── -->
+  <section class="terminal-column">
+    <article class="lesson" id="lesson"></article>
+
+    <div class="terminal">
+      <div class="terminal-head">
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="terminal-title">redis-cli · playground</span>
+        <span class="counter" id="cmd-count">0 commands</span>
+      </div>
+      <div class="log" id="log"></div>
+      <form class="prompt" id="prompt-form" autocomplete="off">
+        <span class="caret">127.0.0.1:6379&gt;</span>
+        <input id="prompt-input" spellcheck="false" autocapitalize="off"
+               autocomplete="off" placeholder="type a command, or press Tab to complete">
+      </form>
+    </div>
+  </section>
+
+  <!-- ── live keyspace ────────────────────────────────────────── -->
+  <aside class="inspector">
+    <h2>Keyspace <span class="badge" id="key-total">0</span></h2>
+    <div id="keyspace"></div>
+  </aside>
+
+</main>
+
+<footer class="footer">
+  <p>
+    <strong>redis-lab</strong> — the engine above is a faithful teaching model of
+    Redis semantics written in about 700 lines of JavaScript. The same repository
+    also contains a Go explorer that speaks real RESP to a real server, with a
+    hand-written protocol codec and no third-party dependencies.
+  </p>
+  <p class="muted">
+    Not affiliated with Redis Ltd. Built by
+    <a href="https://github.com/AkshayJaitly" rel="noopener">Akshay Jaitly</a>.
+  </p>
+</footer>
+
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>
