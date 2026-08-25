@@ -52,6 +52,10 @@ function runLine(line) {
 
   log('sent', `127.0.0.1:6379> ${trimmed}`);
 
+  // The page scrolls now, so the terminal may be out of view when a command is
+  // run from a lesson button. Bring it just far enough to see the reply.
+  document.querySelector('.terminal')?.scrollIntoView({ block: 'nearest' });
+
   let args;
   try {
     args = tokenize(trimmed);
@@ -181,14 +185,11 @@ function complete(input) {
 
 /* ── wiring ─────────────────────────────────────────────────────── */
 
-// The workspace height is 100vh minus the two fixed bands around it. Measure
-// both rather than hard-coding heights that drift the moment either wraps —
-// and if they are wrong the page keeps a strip of dead scroll.
+// The sticky side panels hang below the sticky masthead, so they need its real
+// height. Measure it rather than hard-coding a value that drifts the moment
+// the header wraps.
 function trackChromeHeights() {
-  const bands = [
-    ['.masthead', '--masthead-h'],
-    ['.footer', '--footer-h'],
-  ];
+  const bands = [['.masthead', '--masthead-h']];
 
   for (const [selector, prop] of bands) {
     const band = document.querySelector(selector);
@@ -280,7 +281,7 @@ function init() {
   setInterval(() => { db.sweep(); renderKeyspace(); }, 1000);
 
   trackChromeHeights();
-  trackScrollFade('#lesson', '#keyspace');
+  trackScrollFade('#keyspace');
 
   $('#prompt-input').focus();
 }

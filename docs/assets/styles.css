@@ -28,7 +28,6 @@
   /* Real masthead height, measured at runtime. Every sticky column derives
      its height from this, so nothing is sized against a guessed constant. */
   --masthead-h: 85px;
-  --footer-h: 44px;
   --gutter: 18px;
 }
 
@@ -132,7 +131,15 @@ a { color: var(--accent); }
 
 /* ── lesson rail ─────────────────────────────────────────────────── */
 
-.rail { position: sticky; top: var(--gutter); }
+.rail {
+  position: sticky;
+  top: calc(var(--masthead-h) + var(--gutter));
+  max-height: calc(100vh - var(--masthead-h) - (var(--gutter) * 2));
+  display: flex;
+  flex-direction: column;
+}
+
+#lesson-nav { min-height: 0; overflow-y: auto; }
 
 #lesson-nav { display: flex; flex-direction: column; gap: 4px; }
 
@@ -167,38 +174,6 @@ a { color: var(--accent); }
 /* ── lesson body ─────────────────────────────────────────────────── */
 
 .terminal-column { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-
-/* Only where the real three-column layout exists. Below 1180px the inspector
-   becomes a full-width row, so locking the workspace to the viewport would
-   crush three stacked rows into one screen and overlap the cards. There the
-   page is a scrolling document and must be left alone. */
-@media (min-width: 1181px) and (min-height: 620px) {
-  /* masthead + workspace + footer must total exactly 100vh, or the page keeps
-     a strip of dead scroll the sticky columns never move through. */
-  .workspace {
-    align-items: stretch;
-    height: calc(100vh - var(--masthead-h) - var(--footer-h));
-  }
-
-  .rail, .terminal-column, .inspector {
-    min-height: 0;
-    max-height: calc(100vh - var(--masthead-h) - var(--footer-h) - (var(--gutter) * 2));
-    position: sticky;
-    top: calc(var(--masthead-h) + var(--gutter));
-  }
-
-  .rail, .inspector { display: flex; flex-direction: column; }
-
-  /* flex-grow matters: without it these scroll boxes size to their content, so
-     an empty keyspace collapses to a stub and strands its note at the top of a
-     full-height column. */
-  #lesson-nav, #keyspace { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-
-  /* The lesson is the reading pane, so it gets the larger share. */
-  .lesson   { flex: 1.6 1 0; min-height: 0; overflow-y: auto; }
-  .terminal { flex: 1 1 0; min-height: 240px; }
-  .log      { flex: 1 1 auto; min-height: 0; max-height: none; }
-}
 
 .lesson {
   background: var(--bg-raised);
@@ -345,7 +320,13 @@ a { color: var(--accent); }
 
 /* ── keyspace inspector ──────────────────────────────────────────── */
 
-.inspector { position: sticky; top: var(--gutter); display: flex; flex-direction: column; }
+.inspector {
+  position: sticky;
+  top: calc(var(--masthead-h) + var(--gutter));
+  max-height: calc(100vh - var(--masthead-h) - (var(--gutter) * 2));
+  display: flex;
+  flex-direction: column;
+}
 
 .badge {
   display: inline-block;
@@ -359,7 +340,7 @@ a { color: var(--accent); }
   margin-left: 4px;
 }
 
-#keyspace { overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding: 0 2px 8px 0; }
+#keyspace { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding: 0 2px 8px 0; }
 
 #keyspace .empty {
   color: var(--text-mute);
@@ -460,7 +441,13 @@ a { color: var(--accent); }
 
 @media (max-width: 1180px) {
   .workspace { grid-template-columns: 220px minmax(0, 1fr); }
+  /* The inspector becomes a stacked full-width row here. A sticky rail stays
+     pinned while that row scrolls up underneath it and paints over it, so
+     nothing in this layout may be sticky. */
   .inspector { grid-column: 1 / -1; position: static; max-height: none; }
+  .rail { position: static; max-height: none; }
+  #lesson-nav { overflow-y: visible; }
+  #keyspace { flex: 0 1 auto; }
   #keyspace {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
